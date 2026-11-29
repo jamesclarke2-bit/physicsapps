@@ -206,6 +206,7 @@
 
   /* ---------- progress ---------- */
   function renderProgress() {
+    renderMenu();
     var got = 0, n = 0, tot = QB.totalMarks();
     QB.questions.forEach(function (q) { var s = store.score[q.id]; if (s) { got += s.m; n++; } });
     var pct = Math.round(100 * got / tot), box = $('progress'); box.textContent = '';
@@ -236,20 +237,54 @@
     render();
   }
 
+  /* ---------- menu: jump to a section or a question ---------- */
+  var view = 'A', heads = {};
+  function partQs(k) { return QB.questions.filter(function (q) { return q.part === k; }); }
+  function partMax(k) { return partQs(k).reduce(function (a, q) { return a + QB.questionMax(q); }, 0); }
+  function partGot(k) { return partQs(k).reduce(function (a, q) { var s = store.score[q.id]; return a + (s ? s.m : 0); }, 0); }
+  function r1(x) { return x % 1 ? x.toFixed(1) : String(x); }
+  function setView(v, keepScroll) {
+    view = v; try { localStorage.setItem(KEY + '-view', v); } catch (e) { /* ignore */ }
+    Object.keys(cards).forEach(function (id) { cards[id].hidden = !(v === 'all' || QB.byId(id).part === v); });
+    Object.keys(heads).forEach(function (k) { heads[k].hidden = v !== 'all'; });
+    renderMenu(); if (!keepScroll) { var m = $('qmenu'); if (m) m.scrollIntoView({ block: 'start' }); }
+  }
+  function jump(id) {
+    var q = QB.byId(id); if (view !== 'all' && view !== q.part) setView(q.part, true);
+    var c = cards[id]; if (c) { c.scrollIntoView({ block: 'start' }); var h = c.querySelector('h3'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
+  }
+  function renderMenu() {
+    var box = $('qmenu'); if (!box) return; box.textContent = '';
+    var parts = Object.keys(QB.PARTS), row = el('div', { class: 'pmenu', role: 'group', 'aria-label': 'Choose a section' });
+    parts.forEach(function (k) {
+      var P = QB.PARTS[k], mx = partMax(k), g = partGot(k), name = P.name.replace(/^Part [A-E]\s+/, '').replace(/ \(Geiger counter bench\)/, '');
+      row.appendChild(el('button', { type: 'button', class: 'pbtn', 'aria-pressed': String(view === k), onclick: function () { setView(k); } },
+        el('span', { class: 'pk', text: k }), el('span', { class: 'pt' }, el('b', { text: name }), el('small', { text: P.level + ' · ' + partQs(k).length + ' questions · ' + mx + ' marks' }), el('small', { class: 'pg', text: r1(g) + ' / ' + mx + ' so far' }))));
+    });
+    row.appendChild(el('button', { type: 'button', class: 'pbtn all', 'aria-pressed': String(view === 'all'), onclick: function () { setView('all'); } }, el('span', { class: 'pk', text: '★' }), el('span', { class: 'pt' }, el('b', { text: 'Show everything' }), el('small', { text: QB.questions.length + ' questions · ' + QB.totalMarks() + ' marks' }))));
+    box.appendChild(el('div', { class: 'card' }, el('div', { class: 'proghead' }, el('h2', { text: 'Choose a section' }), el('span', { class: 'fine', text: 'Start at A. Each section is short.' })), row,
+      el('div', { class: 'jumpline' }, el('span', { class: 'lab', text: 'Jump to question' }), QB.questions.map(function (q) {
+        var s = store.score[q.id], st = !s ? 'todo' : (s.m >= s.max ? 'full' : 'some');
+        return el('button', { type: 'button', class: 'jq ' + st, text: String(qnum(q)), 'aria-label': 'Question ' + qnum(q) + ', ' + QB.questionMax(q) + ' marks, ' + (st === 'todo' ? 'not checked' : st === 'full' ? 'full marks' : 'partly right'), onclick: function () { jump(q.id); } });
+      })), el('p', { class: 'fine', text: 'Grey: not checked. Orange: partly right. Green: full marks.' })));
+  }
+
   function render() {
-    var list = $('qlist'); list.textContent = ''; cards = {};
+    var list = $('qlist'); list.textContent = ''; cards = {}; heads = {};
     var lastPart = '';
     QB.questions.forEach(function (q) {
-      if (q.part !== lastPart) { lastPart = q.part; list.appendChild(el('h2', { class: 'parthead', text: QB.PARTS[q.part].name + '  (' + QB.PARTS[q.part].level + ')' })); }
+      if (q.part !== lastPart) { lastPart = q.part; var h = el('h2', { class: 'parthead', text: QB.PARTS[q.part].name + '  (' + QB.PARTS[q.part].level + ')' }); heads[q.part] = h; list.appendChild(h); }
       var c = buildCard(q); cards[q.id] = c; list.appendChild(c);
     });
-    QB.questions.forEach(fill); renderProgress();
+    QB.questions.forEach(fill); renderProgress(); setView(view, true);
   }
 
   HL.backToQuestion = function (id) {
     if (HL.tabs) HL.tabs.show('questions', true);
+    var qq = QB.byId(id); if (qq && view !== 'all' && view !== qq.part) setView(qq.part, true);
     var c = cards[id]; if (c) { c.scrollIntoView({ block: 'start' }); var f = c.querySelector('input,textarea,button'); if (f) f.focus({ preventScroll: true }); }
   };
 
+  try { var sv = localStorage.getItem(KEY + '-view'); if (sv && (sv === 'all' || QB.PARTS[sv])) view = sv; } catch (e) { /* ignore */ }
   load(); render();
 })();

@@ -37,6 +37,14 @@ table.score td,table.score th{padding:5px 8px 5px 0;font-size:13px}
 .p-ok{color:var(--good);font-weight:700}.p-no{color:var(--bad);font-weight:700}
 .runnote{font-size:14px;margin:6px 0}
 
+.pmenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:10px 0}
+.pbtn{display:flex;gap:10px;align-items:center;text-align:left;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit}
+.pbtn[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+.pbtn .pk{background:var(--accent);color:#fff;border-radius:50%;width:28px;height:28px;display:inline-grid;place-items:center;font:700 14px var(--f-mono);flex:none}
+.pbtn .pt b{display:block;font-size:15px}.pbtn small{display:block;color:var(--muted);font-size:12.5px}.pbtn .pg{font-weight:700;color:var(--ink)}
+.jumpline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.jq{min-width:34px;height:34px;border-radius:8px;border:2px solid var(--line);background:var(--surface2);color:var(--ink);font:700 14px var(--f-mono);cursor:pointer}
+.jq.some{border-color:var(--accent);background:var(--tint)}.jq.full{border-color:var(--good);color:var(--good)}
 .parthead{font:700 20px var(--f-display);margin:26px 0 10px;color:var(--ink)}
 .qcard{margin:0 0 16px}
 .qhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
@@ -103,6 +111,7 @@ tr.off td{text-decoration:line-through;color:var(--muted)}tr.off .xo{text-decora
   <!-- QUESTIONS (built by quiz.js) -->
   <section id="p-questions" role="tabpanel" aria-labelledby="t-questions">
     <div id="progress"></div>
+    <div id="qmenu" style="margin-top:14px"></div>
     <div id="qlist"></div>
   </section>
 
