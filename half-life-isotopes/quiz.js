@@ -108,7 +108,8 @@
   function buildCard(q) {
     var n = qnum(q), max = QB.questionMax(q), lvl = QB.PARTS[q.part].level;
     var card = el('article', { class: 'card qcard', id: 'q-' + q.id, 'aria-labelledby': 'qh-' + q.id });
-    card.appendChild(el('div', { class: 'qhead' }, el('span', { class: 'qn', text: String(n) }), el('h3', { id: 'qh-' + q.id, text: q.title }), el('span', { class: 'qlevel', text: lvl + ' · ' + max + ' marks' }), el('span', { class: 'qscore', 'data-score': q.id })));
+    card.appendChild(el('h3', { class: 'qhead', id: 'qh-' + q.id }, el('button', { type: 'button', class: 'qtoggle', 'aria-expanded': 'false', 'aria-controls': 'qb-' + q.id, onclick: function () { openQ(q.id, card.classList.contains('closed')); } },
+      el('span', { class: 'qn', text: String(n) }), el('span', { class: 'qt', text: q.title }), el('span', { class: 'qlevel', text: max + ' marks' }), el('span', { class: 'qscore', 'data-score': q.id }), el('span', { class: 'chev', 'aria-hidden': 'true', text: '▾' }))));
     card.appendChild(R('p', { class: 'qintro' }, q.intro));
     if (q.figure) card.appendChild(el('figure', { class: 'qfig' }, el('img', { src: 'img/' + q.figure + '.png', alt: q.figureCaption || 'Figure for question ' + n, loading: 'lazy' }), el('figcaption', { text: q.figureCaption || '' })));
     if (q.candidates) {
@@ -124,6 +125,8 @@
       el('button', { class: 'btn primary', type: 'button', text: 'Check answers', onclick: function () { check(q); } }),
       el('button', { class: 'btn', type: 'button', text: 'Try again', 'data-again': q.id, hidden: true, onclick: function () { again(q); } })));
     card.appendChild(hint); card.appendChild(model);
+    var body = el('div', { class: 'qbody', id: 'qb-' + q.id, hidden: true }), kids = [].slice.call(card.children).slice(1);
+    kids.forEach(function (k) { body.appendChild(k); }); card.appendChild(body); card.classList.add('closed');
     return card;
   }
 
@@ -237,36 +240,30 @@
     render();
   }
 
-  /* ---------- menu: jump to a section or a question ---------- */
-  var view = 'A', heads = {};
+  /* ---------- menu: every question is one line; click to open it, one open at a time ---------- */
+  var heads = {}, openId = null;
   function partQs(k) { return QB.questions.filter(function (q) { return q.part === k; }); }
   function partMax(k) { return partQs(k).reduce(function (a, q) { return a + QB.questionMax(q); }, 0); }
   function partGot(k) { return partQs(k).reduce(function (a, q) { var s = store.score[q.id]; return a + (s ? s.m : 0); }, 0); }
   function r1(x) { return x % 1 ? x.toFixed(1) : String(x); }
-  function setView(v, keepScroll) {
-    view = v; try { localStorage.setItem(KEY + '-view', v); } catch (e) { /* ignore */ }
-    Object.keys(cards).forEach(function (id) { cards[id].hidden = !(v === 'all' || QB.byId(id).part === v); });
-    Object.keys(heads).forEach(function (k) { heads[k].hidden = v !== 'all'; });
-    renderMenu(); if (!keepScroll) { var m = $('qmenu'); if (m) m.scrollIntoView({ block: 'start' }); }
+  function openQ(id, on, scroll) {
+    Object.keys(cards).forEach(function (k) {
+      var c = cards[k], isThis = k === id && on;
+      c.classList.toggle('closed', !isThis); c.querySelector('.qbody').hidden = !isThis; c.querySelector('.qtoggle').setAttribute('aria-expanded', String(isThis));
+    });
+    openId = on ? id : null;
+    if (on && scroll !== false) cards[id].scrollIntoView({ block: 'start' });
   }
-  function jump(id) {
-    var q = QB.byId(id); if (view !== 'all' && view !== q.part) setView(q.part, true);
-    var c = cards[id]; if (c) { c.scrollIntoView({ block: 'start' }); var h = c.querySelector('h3'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
-  }
+  function gotoPart(k) { openQ(null, false); if (heads[k]) { heads[k].scrollIntoView({ block: 'start' }); } }
   function renderMenu() {
     var box = $('qmenu'); if (!box) return; box.textContent = '';
-    var parts = Object.keys(QB.PARTS), row = el('div', { class: 'pmenu', role: 'group', 'aria-label': 'Choose a section' });
-    parts.forEach(function (k) {
+    var row = el('div', { class: 'pmenu', role: 'group', 'aria-label': 'Go to a section' });
+    Object.keys(QB.PARTS).forEach(function (k) {
       var P = QB.PARTS[k], mx = partMax(k), g = partGot(k), name = P.name.replace(/^Part [A-E]\s+/, '').replace(/ \(Geiger counter bench\)/, '');
-      row.appendChild(el('button', { type: 'button', class: 'pbtn', 'aria-pressed': String(view === k), onclick: function () { setView(k); } },
-        el('span', { class: 'pk', text: k }), el('span', { class: 'pt' }, el('b', { text: name }), el('small', { text: P.level + ' · ' + partQs(k).length + ' questions · ' + mx + ' marks' }), el('small', { class: 'pg', text: r1(g) + ' / ' + mx + ' so far' }))));
+      row.appendChild(el('button', { type: 'button', class: 'pbtn', onclick: function () { gotoPart(k); } },
+        el('span', { class: 'pk', text: k }), el('span', { class: 'pt' }, el('b', { text: name }), el('small', { text: P.level + ' · ' + partQs(k).length + ' questions' }), el('small', { class: 'pg', text: r1(g) + ' / ' + mx + ' marks' }))));
     });
-    row.appendChild(el('button', { type: 'button', class: 'pbtn all', 'aria-pressed': String(view === 'all'), onclick: function () { setView('all'); } }, el('span', { class: 'pk', text: '★' }), el('span', { class: 'pt' }, el('b', { text: 'Show everything' }), el('small', { text: QB.questions.length + ' questions · ' + QB.totalMarks() + ' marks' }))));
-    box.appendChild(el('div', { class: 'card' }, el('div', { class: 'proghead' }, el('h2', { text: 'Choose a section' }), el('span', { class: 'fine', text: 'Start at A. Each section is short.' })), row,
-      el('div', { class: 'jumpline' }, el('span', { class: 'lab', text: 'Jump to question' }), QB.questions.map(function (q) {
-        var s = store.score[q.id], st = !s ? 'todo' : (s.m >= s.max ? 'full' : 'some');
-        return el('button', { type: 'button', class: 'jq ' + st, text: String(qnum(q)), 'aria-label': 'Question ' + qnum(q) + ', ' + QB.questionMax(q) + ' marks, ' + (st === 'todo' ? 'not checked' : st === 'full' ? 'full marks' : 'partly right'), onclick: function () { jump(q.id); } });
-      })), el('p', { class: 'fine', text: 'Grey: not checked. Orange: partly right. Green: full marks.' })));
+    box.appendChild(el('div', { class: 'card' }, el('div', { class: 'proghead' }, el('h2', { text: 'Go to a section' }), el('span', { class: 'fine', text: 'Then tap a question to open it.' })), row));
   }
 
   function render() {
@@ -276,15 +273,13 @@
       if (q.part !== lastPart) { lastPart = q.part; var h = el('h2', { class: 'parthead', text: QB.PARTS[q.part].name + '  (' + QB.PARTS[q.part].level + ')' }); heads[q.part] = h; list.appendChild(h); }
       var c = buildCard(q); cards[q.id] = c; list.appendChild(c);
     });
-    QB.questions.forEach(fill); renderProgress(); setView(view, true);
+    QB.questions.forEach(fill); renderProgress();
   }
 
   HL.backToQuestion = function (id) {
     if (HL.tabs) HL.tabs.show('questions', true);
-    var qq = QB.byId(id); if (qq && view !== 'all' && view !== qq.part) setView(qq.part, true);
-    var c = cards[id]; if (c) { c.scrollIntoView({ block: 'start' }); var f = c.querySelector('input,textarea,button'); if (f) f.focus({ preventScroll: true }); }
+    var c = cards[id]; if (c) { openQ(id, true); var f = c.querySelector('input,textarea,button'); if (f) f.focus({ preventScroll: true }); }
   };
 
-  try { var sv = localStorage.getItem(KEY + '-view'); if (sv && (sv === 'all' || QB.PARTS[sv])) view = sv; } catch (e) { /* ignore */ }
   load(); render();
 })();

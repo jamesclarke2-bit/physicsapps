@@ -39,7 +39,6 @@ table.score td,table.score th{padding:5px 8px 5px 0;font-size:13px}
 
 .pmenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:10px 0}
 .pbtn{display:flex;gap:10px;align-items:center;text-align:left;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit}
-.pbtn[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
 .pbtn .pk{background:var(--accent);color:#fff;border-radius:50%;width:28px;height:28px;display:inline-grid;place-items:center;font:700 14px var(--f-mono);flex:none}
 .pbtn .pt b{display:block;font-size:15px}.pbtn small{display:block;color:var(--muted);font-size:12.5px}.pbtn .pg{font-weight:700;color:var(--ink)}
 .jumpline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
@@ -47,8 +46,12 @@ table.score td,table.score th{padding:5px 8px 5px 0;font-size:13px}
 .jq.some{border-color:var(--accent);background:var(--tint)}.jq.full{border-color:var(--good);color:var(--good)}
 .parthead{font:700 20px var(--f-display);margin:26px 0 10px;color:var(--ink)}
 .qcard{margin:0 0 16px}
-.qhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.qhead h3{margin:0;font:700 18px var(--f-display);flex:1 1 12em}
+.qhead{margin:0}
+.qtoggle{all:unset;box-sizing:border-box;width:100%;display:flex;gap:10px;align-items:center;cursor:pointer;padding:2px 0;font:700 18px var(--f-display);color:var(--ink)}
+.qtoggle:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.qt{flex:1 1 auto;min-width:0}.chev{flex:none;transition:transform .15s}.qcard:not(.closed) .chev{transform:rotate(180deg)}
+.qcard.closed{margin-bottom:8px;padding-top:10px;padding-bottom:10px}.qcard:not(.closed) .qhead{margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){.chev{transition:none}}
 .qn{background:var(--accent);color:#fff;border-radius:50%;width:30px;height:30px;display:inline-grid;place-items:center;font:700 15px var(--f-mono);flex:none}
 .qlevel{font:500 12px var(--f-mono);color:var(--muted)}
 .qscore{font:700 14px var(--f-mono)}.qscore.full{color:var(--good)}.qscore.some{color:var(--accent)}.qscore.none{color:var(--bad)}
