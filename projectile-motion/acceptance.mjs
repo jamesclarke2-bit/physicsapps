@@ -240,6 +240,9 @@ async function setParams(page, p) {
     let mark = '', extra = '';
     if (q.type === 'numerical') {
       await page.fill('#q-ans', REF[q.id]); await page.press('#q-ans', 'Enter'); mark = (await page.textContent('#q-fb')).trim();
+      const tolText = q.toleranceAbs ? `within ${q.toleranceAbs}°.` : 'within 2%.';
+      if (!mark.includes(tolText) || (q.unit === '°' && / °/.test(mark))) { ok = false; extra += ` Feedback wording wrong: "${mark}".`; }
+      if (q.unit === '°') extra += ` Feedback: "${mark.replace(/^✓ /, '')}".`;
     } else {
       if (q.type === 'prediction' && !(st.locked && st.play)) { ok = false; extra += ' NOT locked before predicting.'; }
       await page.check(`input[name=q-opt][value="${OPT[q.id]}"]`); await page.click('#q-form button[type=submit]'); mark = (await page.textContent('#q-fb')).trim();

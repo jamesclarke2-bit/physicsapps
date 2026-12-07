@@ -491,7 +491,7 @@
     var out = el('div', { class: 'fb' });
     if (res.correct) {
       out.appendChild(el('p', null, el('span', { class: 'ok', role: 'img', 'aria-label': 'correct', text: '✓ ' }), el('strong', { text: 'Correct. ' }),
-        x.type === 'numerical' ? el('span', { text: 'The model answer is ' + f(res.answer) + ' ' + x.unit + '; yours is within ' + Math.round(x.tolerance * 100) + '%.' }) : null));
+        x.type === 'numerical' ? el('span', { text: 'The model answer is ' + f(res.answer) + (x.unit === '°' ? '' : ' ') + x.unit + '; yours is within ' + (x.toleranceAbs ? x.toleranceAbs + '°' : Math.round(x.tolerance * 100) + '%') + '.' }) : null));
       showMarkScheme();
     } else {
       out.appendChild(el('p', null, el('span', { class: 'no', role: 'img', 'aria-label': 'not correct', text: '✗ ' }), el('strong', { text: x.type === 'prediction' ? 'Not what the physics predicts. ' : 'Not yet. ' }),
