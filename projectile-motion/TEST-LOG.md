@@ -87,14 +87,27 @@ Run: `node projectile-motion/acceptance.mjs` on 2026-12-07. Chromium via Playwri
 - s11-time-to-top: set-up loaded (u = 20, θ = 30°), simulator visible; reference 1.02 s → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 3 of 3).
 - s11-max-height: set-up loaded (u = 20, θ = 30°), simulator visible; reference 5.10 m → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 3 of 3).
 - s11-flight-time: set-up loaded (u = 20, θ = 30°), simulator visible; reference 2.04 s → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4).
-- s11-range: set-up loaded (u = 20, θ = 30°), simulator visible; reference 35.3 m → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 3 of 3).
+- s11-range: set-up loaded (u = 20, θ = 30°), simulator visible; reference 35.3 m → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4).
 - s11-predict-angle: set-up loaded (u = 20, θ = 30°), simulator visible; option 2 → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4). Play unlocked after predicting; run shows "Range: 35.31 m with θ = 30°, 35.31 m with θ = 60° (× 1.00). Both paths are on the simulator."; both trajectories on the stage (θ = 30° faint, θ = 60° solid).
-- s11-predict-speed: set-up loaded (u = 20, θ = 30°), simulator visible; option 1 → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 3 of 3). Play unlocked after predicting; run shows "Range: 35.31 m with u = 20 m s⁻¹, 141.25 m with u = 40 m s⁻¹ (× 4.00). Both paths are on the simulator."; both trajectories on the stage (u = 20 m s⁻¹ faint, u = 40 m s⁻¹ solid).
+- s11-predict-speed: set-up loaded (u = 20, θ = 30°), simulator visible; option 1 → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4). Play unlocked after predicting; run shows "Range: 35.31 m with u = 20 m s⁻¹, 141.25 m with u = 40 m s⁻¹ (× 4.00). Both paths are on the simulator."; both trajectories on the stage (u = 20 m s⁻¹ faint, u = 40 m s⁻¹ solid).
 - s11-range-25: set-up loaded (u = 25, θ = 40°), simulator visible; reference 62.7 m → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4).
 - s11-speed-at-time: set-up loaded (u = 25, θ = 40°), simulator visible; reference 19.2 m s⁻¹ → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 3 of 3). Answer step: "Answer. |v| = √(19.152 + 1.352) = 19.20 m s⁻¹, at tan−1(vy ÷ vx) = 4.05° above the horizontal".
 - s11-wall-height: set-up loaded (u = 25, θ = 40°), simulator visible; reference 8.52 m → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4).
 - s11-angle-for-range: set-up loaded (u = 25, θ = 45°), simulator visible; reference 25.9 ° → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4). Feedback: "Correct. The model answer is 25.85°; yours is within 0.5°.". Animated solution shows both trajectories (θ = 25.9° solid, θ = 64.1° faint): "Answer. θ = 25.85° (the smaller angle) or θ = 64.15°. Both land 50.00 m away.".
 - s11-height-equals-range: set-up loaded (u = 25, θ = 45°), simulator visible; reference 76.0 ° → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4). Feedback: "Correct. The model answer is 75.96°; yours is within 0.5°.".
+
+## 9. Top of the flight can be reached in every scenario, with zero vertical velocity there and arrows in proportion: PASS
+
+- default 20 m s⁻¹ at 45°: Top of flight → t = 1.442 s (u_y ÷ g = 1.442 s), v_y 0.00 m s−1, y 10.19 m (max height 10.19 m), v_y arrow none.
+- Scenario 1 (Vertical launch): Top of flight → t = 2.039 s (u_y ÷ g = 2.039 s), v_y 0.00 m s−1, y 20.39 m (max height 20.39 m), v_y arrow none.
+- Scenario 2 (Cliff launch): Top of flight → t = 0.000 s (u_y ÷ g = 0.000 s), v_y 0.00 m s−1, y 45.00 m (max height 45.00 m), v_y arrow none.
+- Scenario 11 (Angled projection (classic)): Top of flight → t = 1.019 s (u_y ÷ g = 1.019 s), v_y 0.00 m s−1, y 5.10 m (max height 5.10 m), v_y arrow none.
+- Scenario 2 angled (20 m s⁻¹ at 30° from 45 m): Top of flight → t = 1.019 s (u_y ÷ g = 1.019 s), v_y 0.00 m s−1, y 50.10 m (max height 50.10 m), v_y arrow none.
+- Scenario 11 (25 m s⁻¹ at 40°): Top of flight → t = 1.638 s (u_y ÷ g = 1.638 s), v_y 0.00 m s−1, y 13.16 m (max height 13.16 m), v_y arrow none.
+- Independent motion at the top: the vertical-only strip reads v_y = 0.00 m s−1 with no arrow.
+- Key T also jumps to the top (v_y 0.00 m s−1).
+- v_y arrow near the top, 20 m s⁻¹ at 45°: t = 1 s, v_y = 4.33 m s⁻¹ → 19.5 px; t = 1.2 s, v_y = 2.37 m s⁻¹ → 10.7 px; t = 1.3 s, v_y = 1.39 m s⁻¹ → 6.3 px; t = 1.4 s, v_y = 0.41 m s⁻¹ → 0.0 px. Lengths are in proportion; under 3 px is not drawn.
+- Animated solutions: 19 show a "Top of the flight" step with v_y = 0.00 m s⁻¹ and no v_y arrow; 4 horizontal launches say at launch that it is already the top; the rest (2) are about a moment before the top.
 
 ## +. Extra: animated solution links motion, equation, graph and answer: PASS
 

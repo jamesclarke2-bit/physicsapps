@@ -219,7 +219,7 @@ details.ms summary{font:600 13px var(--f-body);min-height:44px;display:flex;alig
   .bar{gap:8px;padding:10px 0}.pm h1{font-size:17px}.bar .grow{display:none}
   .bar .btn{padding:4px 10px;font-size:13px}
   .qsteps{gap:3px}.qsteps li+li::before{width:5px}
-  .transport{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.transport .btn{min-width:0;padding:6px 4px}.transport .seg{grid-column:1/-1;margin:0}.transport .seg button{flex:1}
+  .transport{display:flex;flex-wrap:wrap;gap:6px}.transport .btn{flex:1 1 0;min-width:0;padding:6px 4px}.transport .seg{flex:1 1 100%;margin:0;display:flex}.transport .seg button{flex:1}
   .long{display:none}}
 @media (prefers-reduced-motion:reduce){.pm *{transition:none!important}}
 </style>
@@ -244,10 +244,11 @@ details.ms summary{font:600 13px var(--f-body);min-height:44px;display:flex;alig
         <button class="btn" id="b-pause" type="button">Pause</button>
         <button class="btn" id="b-reset" type="button">Reset</button>
         <button class="btn" id="b-step" type="button" aria-label="Step forward">Step<span class="long"> forward</span></button>
+        <button class="btn" id="b-top" type="button" aria-label="Top of flight: jump to the highest point" title="Jump to the highest point (key T)">Top<span class="long"> of flight</span></button>
         <div class="seg" id="seg-speed" role="group" aria-label="Playback speed"></div>
       </div>
       <div class="readouts" id="readouts" role="group" aria-label="Live readouts. Tap a velocity or acceleration to highlight its arrow."></div>
-      <p class="keys">Keys: <kbd>Space</kbd> play or pause, <kbd>S</kbd> step forward (<span id="stepdt"></span>), <kbd>R</kbd> reset.</p>
+      <p class="keys">Keys: <kbd>Space</kbd> play or pause, <kbd>S</kbd> step forward (<span id="stepdt"></span>), <kbd>T</kbd> top of flight, <kbd>R</kbd> reset.</p>
     </div>
 
     <!-- SIDE PANELS -->

@@ -191,7 +191,7 @@ async function setParams(page, p) {
   const reached = new Set();
   await page.evaluate(() => document.activeElement && document.activeElement.blur());
   for (let i = 0; i < 80; i++) { await page.keyboard.press('Tab'); const id = await page.evaluate(() => { const a = document.activeElement; return a.id || a.dataset.tab || a.textContent.trim().slice(0, 20); }); reached.add(id); }
-  const need = ['b-theme', 'b-play', 'b-pause', 'b-reset', 'b-step', 'speed-slow', 'speed-normal', 'speed-fast', 'b-present', 't-setup', 'c-u', 'c-u-n', 'c-thetaDeg', 'c-h0', 'c-g', 'c-colour'];
+  const need = ['b-theme', 'b-play', 'b-pause', 'b-reset', 'b-step', 'speed-slow', 'speed-normal', 'speed-fast', 'b-present', 'b-top', 't-setup', 'c-u', 'c-u-n', 'c-thetaDeg', 'c-h0', 'c-g', 'c-colour'];
   const miss = need.filter(n => !reached.has(n)); if (miss.length) ok = false;
   det.push(`Tab order reaches presentation mode, theme, Play, Pause, Reset, Step forward, the three speeds, the tabs, every slider and number box and the colour picker. ${miss.length ? 'MISSING: ' + miss.join(', ') : ''}`);
   await page.focus('#b-play'); await page.keyboard.press('Enter'); await page.waitForTimeout(400); const t1 = await page.evaluate(() => PM.clock.t);
@@ -271,6 +271,56 @@ async function setParams(page, p) {
   }
   if (errs.length) { ok = false; det.push('page errors: ' + errs.join('; ')); }
   record(8, 'Scenario 11 (angled projection): every question loads its set-up with the simulator visible, reference answers mark correct, all four support levels work', ok, det); await ctx.close();
+}
+
+// ---------- 9. Top of the flight: reachable in every scenario; vertical velocity exactly zero there; arrows not exaggerated ----------
+{
+  const { ctx, page, errs } = await open(1280, 900); const det = []; let ok = true;
+  const look = () => page.evaluate(() => { const v = document.querySelector('#stage [data-vec="vy"]'); return { t: PM.clock.t, tMax: PM.state().S.tMax, vy: document.getElementById('rv-vy').textContent.replace(/ /g, ' '), y: document.getElementById('rv-y').textContent.replace(/ /g, ' '), vyArrow: !!v }; });
+  // every scenario's set-up, plus the default launch: the Top of flight button lands exactly on the top
+  const setups = [['default 20 m s⁻¹ at 45°', null]].concat(Q.SCENARIOS.map(sc => ['Scenario ' + sc.id + ' (' + sc.name + ')', sc.setup]))
+    .concat([['Scenario 2 angled (20 m s⁻¹ at 30° from 45 m)', { u: 20, theta_deg: 30, h0: 45, g: 9.81 }], ['Scenario 11 (25 m s⁻¹ at 40°)', { u: 25, theta_deg: 40, h0: 0, g: 9.81 }]]);
+  for (const [name, su] of setups) {
+    if (su) await setParams(page, { u: su.u, thetaDeg: su.theta_deg, h0: su.h0, g: su.g });
+    await page.click('#b-top'); const s = await look(), H = M.maxHeight(su ? Q.params(su) : M.DEFAULT);
+    const good = Math.abs(s.t - Math.max(0, s.tMax)) < 1e-12 && s.vy === '0.00 m s−1' && !s.vyArrow && s.y === H.toFixed(2).replace('-', '−') + ' m';
+    if (!good) ok = false;
+    det.push(`${name}: Top of flight → t = ${s.t.toFixed(3)} s (u_y ÷ g = ${Math.max(0, s.tMax).toFixed(3)} s), v_y ${s.vy}, y ${s.y} (max height ${H.toFixed(2)} m), v_y arrow ${s.vyArrow ? 'DRAWN' : 'none'}.`);
+  }
+  await page.click('#t-independent'); await page.click('#b-top');
+  const p3 = await page.evaluate(() => ({ vy3: document.querySelector('[data-q="vy3"]').textContent.replace(/ /g, ' '), arrow: !!document.querySelector('#indep [data-vec="vy"]') }));
+  if (p3.vy3 !== '0.00 m s−1' || p3.arrow) ok = false;
+  det.push(`Independent motion at the top: the vertical-only strip reads v_y = ${p3.vy3} with ${p3.arrow ? 'an arrow (WRONG)' : 'no arrow'}.`);
+  await page.focus('#b-play'); await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('r'); await page.keyboard.press('t');
+  const kt = await look(); if (kt.vy !== '0.00 m s−1') ok = false; det.push(`Key T also jumps to the top (v_y ${kt.vy}).`);
+  // arrow lengths are proportional to the velocity near the top (no minimum length inflating small values)
+  await page.click('#t-setup'); await setParams(page, { u: 20, thetaDeg: 45, h0: 0, g: 9.81 });
+  const len = [];
+  for (const t of [1.0, 1.2, 1.3, 1.4]) { await page.evaluate(x => PM.setT(x), t); len.push(await page.evaluate(() => { const g = document.querySelector('#stage [data-vec="vy"]'); if (!g) return { px: 0 }; const l = g.querySelector('line'), pg = g.querySelector('polygon').getAttribute('points').split(' ').map(Number); return { px: Math.abs(pg[1] - +l.getAttribute('y1')) }; })); }
+  const vys = [1.0, 1.2, 1.3, 1.4].map(t => M.state({ u: 20, thetaDeg: 45, h0: 0, g: 9.81 }, t).vy), kv = len[0].px / vys[0];
+  const prop = len.every((l, i) => (vys[i] * kv < 3 ? l.px === 0 : Math.abs(l.px - vys[i] * kv) < 0.6));
+  if (!prop) ok = false;
+  det.push(`v_y arrow near the top, 20 m s⁻¹ at 45°: ${[1.0, 1.2, 1.3, 1.4].map((t, i) => `t = ${t} s, v_y = ${vys[i].toFixed(2)} m s⁻¹ → ${len[i].px.toFixed(1)} px`).join('; ')}. Lengths are in proportion; under 3 px is not drawn.`);
+  // animated solutions: a top-of-flight step wherever the top lies inside the part of the flight the solution covers
+  await page.click('#t-questions'); let tops = 0, horiz = 0;
+  for (const q of Q.QUESTIONS) {
+    await page.click(`#scen [data-scen="${q.scenario}"]`); await page.click(`[data-qid="${q.id}"]`);
+    if (await page.evaluate(() => PM.state().locked)) { await page.check('input[name=q-opt][value="0"]'); await page.click('#q-form button[type=submit]'); }
+    await page.click('[data-level="4"]'); const caps = [await page.textContent('#anim-cap')]; let topState = null;
+    for (let i = 0; i < 8 && !/Answer\./.test(caps[caps.length - 1]); i++) {
+      await page.click('#anim-next'); await page.waitForFunction(() => document.querySelector('#anim-next').dataset.busy !== '1', null, { timeout: 20000 });
+      const c = await page.textContent('#anim-cap'); caps.push(c); if (/^Top of the flight/.test(c)) topState = await look();
+    }
+    const S = M.summary(Q.params(Q.animSetups(q).main)), spec = q.hints[3], endT = spec.mark ? Q.values(q.setup)[spec.mark] : spec.events.includes('land') ? S.T : spec.events.includes('top') ? S.tMax : 0;
+    const want = S.tMax > 0 && S.tMax <= endT + 1e-9, saysH = S.tMax <= 0 && /already the top of the flight/.test(caps[0]);
+    if (want) { tops++; if (!topState || topState.vy !== '0.00 m s−1' || topState.vyArrow) { ok = false; det.push(`${q.id}: top step MISSING or wrong ${JSON.stringify(topState)}`); } }
+    else if (S.tMax <= 0) { horiz++; if (!saysH) { ok = false; det.push(`${q.id}: horizontal launch should say the launch is the top`); } }
+    else if (topState) { ok = false; det.push(`${q.id}: top step shown after the moment the question is about`); }
+    await page.click('[data-level="4"]');
+  }
+  det.push(`Animated solutions: ${tops} show a "Top of the flight" step with v_y = 0.00 m s⁻¹ and no v_y arrow; ${horiz} horizontal launches say at launch that it is already the top; the rest (${Q.QUESTIONS.length - tops - horiz}) are about a moment before the top.`);
+  if (errs.length) { ok = false; det.push('page errors: ' + errs.join('; ')); }
+  record(9, 'Top of the flight can be reached in every scenario, with zero vertical velocity there and arrows in proportion', ok, det); await ctx.close();
 }
 
 // ---------- extra: animated solution runs, dark mode, reduced motion ----------

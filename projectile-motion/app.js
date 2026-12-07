@@ -65,14 +65,17 @@
      Labels sit beside each shaft, avoiding the ball, the other shafts and each other; a label that will not fit is left out. */
   function drawVectors(g, bx, by, s, o) {
     var sc = o.sc || 1, MIN = 9 * sc, LABELMIN = 22 * sc, show = o.show, kv = o.kv, chain = o.chain !== false, list = [];
-    function comp(v) { if (Math.abs(v) < 1e-3) return 0; var p = v * kv; return (p < 0 ? -1 : 1) * Math.max(Math.abs(p), MIN); }
+    // velocities are drawn at their true length on the scale kv (no minimum length: a small velocity must look small);
+    // shorter than ZERO px is too small to see at this scale and is left out
+    var ZERO = 3 * sc;
+    function comp(v) { var p = v * kv; return Math.abs(p) < ZERO ? 0 : p; }
     var cx = comp(s.vx), cy = -comp(s.vy);
     if (show.v && (cx || cy) && chain) list.push({ st: VEC.v, x1: bx, y1: by, x2: bx + cx, y2: by + cy });
     if (show.vx && cx) list.push({ st: VEC.vx, x1: bx, y1: by, x2: bx + cx, y2: by });
     if (show.vy && cy) { var ox = chain ? bx + cx : bx; list.push({ st: VEC.vy, x1: ox, y1: by, x2: ox, y2: by + cy }); }
     if (show.a) { var ax = bx - (o.aside || 20) * sc, al = Math.max(MIN, o.aLen); list.push({ st: VEC.a, x1: ax, y1: by + 4 * sc, x2: ax, y2: by + 4 * sc + al }); }
     var groups = list.map(function (a) {
-      var dx = a.x2 - a.x1, dy = a.y2 - a.y1, len = Math.sqrt(dx * dx + dy * dy), ux = dx / len, uy = dy / len, hl2 = 7 * sc, hw = 3.4 * sc;
+      var dx = a.x2 - a.x1, dy = a.y2 - a.y1, len = Math.sqrt(dx * dx + dy * dy), ux = dx / len, uy = dy / len, hl2 = Math.min(7 * sc, len * 0.5), hw = Math.min(3.4 * sc, len * 0.3);
       var bxh = a.x2 - ux * hl2, byh = a.y2 - uy * hl2, cls = 'vec ' + a.st.cls;
       if (o.focus) cls += o.focus.indexOf(a.st.id) >= 0 ? ' hl' : ' dim';
       else if (o.hl) cls += o.hl === a.st.id ? ' hl' : ' dim';
@@ -344,7 +347,7 @@
     if (activeTab === 'equations') updateEquations(clock.t);
     if (activeTab === 'questions' && anim.update) anim.update(clock.t);
     // never disable a button the user may be focused on (focus would drop to the page); Play and Step lock only for a prediction
-    $('b-play').disabled = locked; $('b-step').disabled = locked;
+    $('b-play').disabled = locked; $('b-step').disabled = locked; $('b-top').disabled = locked;
     $('b-play').setAttribute('aria-pressed', String(clock.playing)); $('b-pause').setAttribute('aria-pressed', String(!clock.playing && clock.t > 0 && clock.t < S.T));
   }
   function loop(ts) {
@@ -364,6 +367,8 @@
   }
   function pause() { clock.playing = false; clock.stopAt = null; clock.onStop = null; frame(); }
   function reset() { clock.playing = false; clock.stopAt = null; clock.onStop = null; clock.t = 0; frame(); }
+  /* the top of the flight: t = u_y / g (for a horizontal launch that is the launch itself) */
+  function toTop() { if (locked) return; stopAnim(); clock.playing = false; clock.stopAt = null; clock.onStop = null; clock.t = Math.max(0, Math.min(S.tMax, S.T)); frame(); }
   function stepFwd() { if (locked) return; clock.playing = false; clock.t = Math.min(S.T, clock.t + M.STEP_DT); frame(); }
 
   /* ---------- inputs ---------- */
@@ -558,12 +563,16 @@
     setGhosts(AS.ghosts.map(Q.params)); setParams(Q.params(AS.main)); labelGhosts(); if (ghosts.length) recompute();
     var R = E.results(P), has = function (e) { return spec.events.indexOf(e) >= 0; };
     var SHOW = { x: ['x', 'x', null], y: ['y', 'y', null], vx: ['vx', 'ux', 'vx'], vy: ['vy', 'vy', 'vy'], ay: ['ay', 'a', 'a'], v: ['v', 'v', 'v'] }[spec.show] || ['y', 'y', null];
-    var steps = [{ t: 0, cap: 'Launch, t = 0 s. Split the launch velocity into its components.', eqs: ['ux', 'uy'], vec: ['vx', 'vy', 'v'], ro: ['t', 'ux', 'vy'] }];
-    if (has('top') && S.tMax > 0) steps.push({ t: S.tMax, cap: 'Top of the flight, t = ' + q(S.tMax, 's') + '. The vertical velocity is zero here, but the acceleration is still g = ' + q(P.g, 'a') + ' downward.', eqs: ['vy', 'ay'], vec: ['a'], ro: ['t', 'vy', 'a'] });
+    var steps = [S.tMax > 0
+      ? { t: 0, cap: 'Launch, t = 0 s. Split the launch velocity into its components.', eqs: ['ux', 'uy'], vec: ['vx', 'vy', 'v'], ro: ['t', 'ux', 'vy'] }
+      : { t: 0, cap: 'Launch, t = 0 s. It is launched horizontally, so this is already the top of the flight: v<sub>y</sub> = 0, and the acceleration is still g = ' + q(P.g, 'a') + ' downward.', eqs: ['ux', 'uy'], vec: ['vx', 'a'], ro: ['t', 'ux', 'vy'] }];
+    var hasMark = has('mark') && isFinite(AS.markT), endT = hasMark ? AS.markT : has('land') ? S.T : has('top') ? S.tMax : 0;
+    if (S.tMax > 0 && S.tMax <= endT + 1e-9) steps.push({ t: S.tMax, cap: 'Top of the flight, t = ' + q(S.tMax, 's') + '. The vertical velocity is zero here, but the acceleration is still g = ' + q(P.g, 'a') + ' downward.', eqs: ['vy', 'ay'], vec: ['a'], ro: ['t', 'vy', 'a'] });
     if (has('land')) steps.push({ t: S.T, cap: (S.clearsPit ? 'Landing, y = 0' : 'Back on the pit floor') + ', t = ' + q(S.T, 's') + '. The horizontal velocity is still ' + q(S.ux, 'v') + '.', eqs: ['y', 'x'], vec: ['vx', 'vy', 'v'], ro: ['t', 'x', 'y'] });
-    if (has('mark') && isFinite(AS.markT)) steps.push({ t: AS.markT, cap: fill(spec.markCap), eqs: [SHOW[0]], vec: ['vx', 'vy', 'v'], ro: ['t', SHOW[1]] });
+    var markStep = hasMark ? { t: AS.markT, cap: fill(spec.markCap), eqs: [SHOW[0]], vec: ['vx', 'vy', 'v'], ro: ['t', SHOW[1]] } : null;
+    if (markStep) steps.push(markStep);
     steps.sort(function (a, b) { return a.t - b.t; });
-    var last = steps[steps.length - 1];
+    var last = markStep || steps[steps.length - 1];          // the moment the question is about; the answer is shown there
     if (last.eqs.indexOf(SHOW[0]) < 0) last.eqs.push(SHOW[0]);
     if (last.ro.indexOf(SHOW[1]) < 0) last.ro.push(SHOW[1]);
     last.graph = true;
@@ -621,6 +630,7 @@
   $('b-pause').addEventListener('click', pause);
   $('b-reset').addEventListener('click', function () { stopAnim(); reset(); });
   $('b-step').addEventListener('click', stepFwd);
+  $('b-top').addEventListener('click', toTop);
   $('b-replay').addEventListener('click', function () { if (locked) return; clock.t = 0; play(); });
   $('stepdt').textContent = f(M.STEP_DT) + ' s';
   (function speedSeg() {
@@ -640,6 +650,7 @@
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === ' ' && tag !== 'button' && tag !== 'summary') { e.preventDefault(); if (clock.playing) pause(); else play(); }
     else if (e.key === 's' || e.key === 'S') stepFwd();
+    else if (e.key === 't' || e.key === 'T') toTop();
     else if (e.key === 'r' || e.key === 'R') { stopAnim(); reset(); }
   });
   if (narrowMQ.addEventListener) narrowMQ.addEventListener('change', function () { drawIndep(); frame(); });

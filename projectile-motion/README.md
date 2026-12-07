@@ -37,7 +37,8 @@ Horizontal and vertical motions are independent: constant horizontal velocity, c
 ## Visual design
 - Quiet by default, loud only where the physics is: neutral greys, hairlines instead of boxes, and the four meaning colours (horizontal blue, vertical red, resultant purple, acceleration green) used only for physics. One accent (orange) for Play, the current step and THINK prompts.
 - Colour is never the only cue: each vector has its own line pattern and a label; each readout has a written symbol.
-- Velocity is drawn head to tail (v<sub>x</sub>, then v<sub>y</sub> from its tip, v as the diagonal); acceleration sits to one side on its own scale. Labels avoid the ball, other shafts and each other, and are left out when an arrow is too short. Tapping a velocity or acceleration readout highlights its arrow.
+- Velocity is drawn head to tail (v<sub>x</sub>, then v<sub>y</sub> from its tip, v as the diagonal); acceleration sits to one side on its own scale. Velocity arrows are always drawn to scale: no minimum length, so a small velocity looks small, and one under 3 px (effectively zero at that scale) is left out. Labels avoid the ball, other shafts and each other, and are left out when an arrow is too short. Tapping a velocity or acceleration readout highlights its arrow.
+- **Top of flight** (button, or key T) jumps every view to t = u<sub>y</sub> ÷ g, where v<sub>y</sub> = 0. For a horizontal launch that is the launch itself. Every animated solution stops at the top whenever the top lies within the part of the flight it covers; for a horizontal launch the launch step says it is already the top.
 - Font: Inter, self-hosted in `shared/fonts/` (SIL Open Font License, `shared/fonts/Inter-OFL.txt`), with tabular figures.
 - Presentation mode (toolbar button) scales everything up for whiteboards. Touch targets are at least 44 px.
 
