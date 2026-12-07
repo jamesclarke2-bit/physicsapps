@@ -74,7 +74,7 @@ Run: `node projectile-motion/acceptance.mjs` on 2026-12-07. Chromium via Playwri
 ## 7. Keyboard operable; no colour-only encoding: PASS
 
 - Tab order reaches presentation mode, theme, Play, Pause, Reset, Step forward, the three speeds, the tabs, every slider and number box and the colour picker. 
-- Enter on Play ran the clock (t = 0.40 s); R reset it (0 s); S stepped one fixed step (0.10 s); arrow key on the angle slider gave 46°; arrow keys move between tabs (now t-independent).
+- Enter on Play ran the clock (t = 0.38 s); R reset it (0 s); S stepped one fixed step (0.10 s); arrow key on the angle slider gave 46°; arrow keys move between tabs (now t-independent).
 - Keyboard-only question: wrong answer gave "Not yet" with scaffold step 1 and no answer (true); right answer marked correct; worked solution opened (true). Pop-ups close with Esc (shared Sim.pop).
 - Vectors on the stage: v: label "v", line solid, head filled; vx: label "vx​", line 6 4, head filled; vy: label "vy​", line 1.5 3.5, head filled; a: label "a", line 7 3 1.5 3, head filled. Four different line patterns and a text label on each, so red (v_y) and green (a) differ without colour.
 - Readouts carry a written symbol and name as well as a colour dot: t time, x horizontal displacement, y height, ux horizontal velocity, vy vertical velocity, |v| speed, ay acceleration. Question status in the stepper is in each button's name (and a ✓ mark): New, Correct. Correct/incorrect feedback uses ✓/✗ with the words "Correct"/"Not yet".

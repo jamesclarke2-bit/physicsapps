@@ -21,7 +21,7 @@ Horizontal and vertical motions are independent: constant horizontal velocity, c
 | `model.js` | Physics, the single source of truth (UMD). Also an independent step-by-step simulation used to check the closed-form results. |
 | `equations.js` | Equation Explorer text: symbolic forms and live substitution, numbers from the model. |
 | `questions.js` | Scenarios 1, 2 and 11, 25 questions in the brief's data model, rule-based marking. Answers and every number in hints come from the model. |
-| `app.js`, `index.html` | UI. Uses `../shared/sim.css` and `../shared/sim.js`. |
+| `app.js`, `index.html` | UI. Uses `../shared/sim.css`, `../shared/quiet.css` and `../shared/sim.js`; only app-specific styles are in `index.html`. |
 | `model.test.mjs` | Model, equation text and question-bank tests (`node --test projectile-motion/model.test.mjs`). |
 | `acceptance.mjs` | The brief's seven acceptance tests in a real browser. Writes `TEST-LOG.md`. Run `node projectile-motion/acceptance.mjs`. |
 

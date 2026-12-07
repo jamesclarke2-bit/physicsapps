@@ -46,6 +46,7 @@ Commit, push, confirm the Pages URL loads, put the URL in the worksheet's Design
 | Thing | Where |
 | --- | --- |
 | Look and feel, components | `shared/sim.css`, `shared/sim.js` |
+| Quiet visual language (tokens, Inter, toolbar, buttons, tabs, presentation mode) | `shared/quiet.css`, linked after `sim.css` (used by projectile-motion and ramp-practical) |
 | Physics for one app | `<app>/model.js` (+ tests) |
 | Worksheet helpers and figure helpers | `tools/worksheet-kit/` |
 | Reference builds | `_template/` (small, pendulum), `cupcake-case-drop/` (full: graphs, drag, design tab) |
