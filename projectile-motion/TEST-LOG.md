@@ -1,11 +1,11 @@
 # Projectile Motion Explorer: acceptance test log
 
-Run: `node projectile-motion/acceptance.mjs` on 2026-11-13. Chromium via Playwright, served locally. Result: **all passed**.
+Run: `node projectile-motion/acceptance.mjs` on 2026-12-07. Chromium via Playwright, served locally. Result: **all passed**.
 
 ## 1. Simulated flight time, max height and range match the closed-form equations within 0.1% (25 random inputs): PASS
 
 - Numerical simulation: fixed step 0.001 s, apex and landing refined by bisection (model.simulate). Inputs drawn at random: u 5 to 100 m s⁻¹, θ 5 to 90°, h0 −20 to 100 m, g 1 to 20 m s⁻².
-- model.test.mjs: 11 passed, 0 failed.
+- model.test.mjs: 14 passed, 0 failed.
 
 | # | u (m s⁻¹) | θ (°) | h0 (m) | g (m s⁻²) | T closed (s) | T sim (s) | T error (%) | H (m) | H error (%) | R (m) | R error (%) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -67,17 +67,34 @@ Run: `node projectile-motion/acceptance.mjs` on 2026-11-13. Chromium via Playwri
 
 ## 6. Each question loads the correct setup, and the simulator stays visible during questions: PASS
 
-- 1920×1080: 12/12 questions loaded the right u, θ, h0 and g into the simulator and its inputs, with the simulator on screen beside the question. Prediction: Play/Step/inputs locked before answering (true), keyboard step blocked (t stayed 0 s), unlocked after (true).
-- 1280×800: 12/12 questions loaded the right u, θ, h0 and g into the simulator and its inputs, with the simulator on screen beside the question. Prediction: Play/Step/inputs locked before answering (true), keyboard step blocked (t stayed 0 s), unlocked after (true).
-- 400×800: 12/12 questions loaded the right u, θ, h0 and g into the simulator and its inputs, with the simulator on screen beside the question. Prediction: Play/Step/inputs locked before answering (true), keyboard step blocked (t stayed 0 s), unlocked after (true).
+- 1920×1080: 25/25 questions loaded the right u, θ, h0 and g into the simulator and its inputs, with the simulator on screen beside the question. Prediction: Play/Step/inputs locked before answering (true), keyboard step blocked (t stayed 0 s), unlocked after (true).
+- 1280×800: 25/25 questions loaded the right u, θ, h0 and g into the simulator and its inputs, with the simulator on screen beside the question. Prediction: Play/Step/inputs locked before answering (true), keyboard step blocked (t stayed 0 s), unlocked after (true).
+- 400×800: 25/25 questions loaded the right u, θ, h0 and g into the simulator and its inputs, with the simulator on screen beside the question. Prediction: Play/Step/inputs locked before answering (true), keyboard step blocked (t stayed 0 s), unlocked after (true).
 
 ## 7. Keyboard operable; no colour-only encoding: PASS
 
 - Tab order reaches presentation mode, theme, Play, Pause, Reset, Step forward, the three speeds, the tabs, every slider and number box and the colour picker. 
-- Enter on Play ran the clock (t = 0.40 s); R reset it (0 s); S stepped one fixed step (0.10 s); arrow key on the angle slider gave 46°; arrow keys move between tabs (now t-independent).
+- Enter on Play ran the clock (t = 0.38 s); R reset it (0 s); S stepped one fixed step (0.10 s); arrow key on the angle slider gave 46°; arrow keys move between tabs (now t-independent).
 - Keyboard-only question: wrong answer gave "Not yet" with scaffold step 1 and no answer (true); right answer marked correct; worked solution opened (true). Pop-ups close with Esc (shared Sim.pop).
 - Vectors on the stage: v: label "v", line solid, head filled; vx: label "vx​", line 6 4, head filled; vy: label "vy​", line 1.5 3.5, head filled; a: label "a", line 7 3 1.5 3, head filled. Four different line patterns and a text label on each, so red (v_y) and green (a) differ without colour.
 - Readouts carry a written symbol and name as well as a colour dot: t time, x horizontal displacement, y height, ux horizontal velocity, vy vertical velocity, |v| speed, ay acceleration. Question status in the stepper is in each button's name (and a ✓ mark): New, Correct. Correct/incorrect feedback uses ✓/✗ with the words "Correct"/"Not yet".
+
+## 8. Scenario 11 (angled projection): every question loads its set-up with the simulator visible, reference answers mark correct, all four support levels work: PASS
+
+- Scenario button "Scenario 11 · Angled projection (classic)" with 13 questions in the stepper.
+- s11-vertical-component: set-up loaded (u = 20, θ = 30°), simulator visible; reference 10.0 m s⁻¹ → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 2 of 2).
+- s11-highest-point: set-up loaded (u = 20, θ = 30°), simulator visible; option 0 → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 3 of 3).
+- s11-time-to-top: set-up loaded (u = 20, θ = 30°), simulator visible; reference 1.02 s → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 3 of 3).
+- s11-max-height: set-up loaded (u = 20, θ = 30°), simulator visible; reference 5.10 m → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 3 of 3).
+- s11-flight-time: set-up loaded (u = 20, θ = 30°), simulator visible; reference 2.04 s → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4).
+- s11-range: set-up loaded (u = 20, θ = 30°), simulator visible; reference 35.3 m → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 3 of 3).
+- s11-predict-angle: set-up loaded (u = 20, θ = 30°), simulator visible; option 2 → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4). Play unlocked after predicting; run shows "Range: 35.31 m with θ = 30°, 35.31 m with θ = 60° (× 1.00). Both paths are on the simulator."; both trajectories on the stage (θ = 30° faint, θ = 60° solid).
+- s11-predict-speed: set-up loaded (u = 20, θ = 30°), simulator visible; option 1 → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 3 of 3). Play unlocked after predicting; run shows "Range: 35.31 m with u = 20 m s⁻¹, 141.25 m with u = 40 m s⁻¹ (× 4.00). Both paths are on the simulator."; both trajectories on the stage (u = 20 m s⁻¹ faint, u = 40 m s⁻¹ solid).
+- s11-range-25: set-up loaded (u = 25, θ = 40°), simulator visible; reference 62.7 m → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4).
+- s11-speed-at-time: set-up loaded (u = 25, θ = 40°), simulator visible; reference 19.2 m s⁻¹ → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 3 of 3). Answer step: "Answer. |v| = √(19.152 + 1.352) = 19.20 m s⁻¹, at tan−1(vy ÷ vx) = 4.05° above the horizontal".
+- s11-wall-height: set-up loaded (u = 25, θ = 40°), simulator visible; reference 8.52 m → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4).
+- s11-angle-for-range: set-up loaded (u = 25, θ = 45°), simulator visible; reference 25.9 ° → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4). Animated solution shows both trajectories (θ = 25.9° solid, θ = 64.1° faint): "Answer. θ = 25.85° (the smaller angle) or θ = 64.15°. Both land 50.00 m away.".
+- s11-height-equals-range: set-up loaded (u = 25, θ = 45°), simulator visible; reference 76.0 ° → ✓ Correct; support 1 to 4 open, animation reaches its answer (Step 4 of 4).
 
 ## +. Extra: animated solution links motion, equation, graph and answer: PASS
 

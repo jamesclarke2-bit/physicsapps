@@ -159,7 +159,7 @@ async function setParams(page, p) {
     for (const q of Q.QUESTIONS) {
       if ((await page.evaluate(() => PM.state().locked)) || true) {
         // pick the scenario first if needed
-        if (!(await page.locator(`[data-qid="${q.id}"]`).count())) await page.click(`#scen button:nth-child(${q.scenario})`);
+        if (!(await page.locator(`[data-qid="${q.id}"]`).count())) await page.click(`#scen [data-scen="${q.scenario}"]`);
       }
       await page.click(`[data-qid="${q.id}"]`);
       const st = await page.evaluate(() => ({ P: PM.state().P, inputs: ['u', 'thetaDeg', 'h0', 'g'].map(k => +document.getElementById('c-' + k + '-n').value) }));
@@ -219,6 +219,55 @@ async function setParams(page, p) {
   det.push(`Readouts carry a written symbol and name as well as a colour dot: ${chips.join(', ')}. Question status in the stepper is in each button's name (and a ✓ mark): ${[...new Set(status)].join(', ')}. Correct/incorrect feedback uses ✓/✗ with the words "Correct"/"Not yet".`);
   if (errs.length) { ok = false; det.push('page errors: ' + errs.join('; ')); }
   record(7, 'Keyboard operable; no colour-only encoding', ok, det); await ctx.close();
+}
+
+// ---------- 8. Scenario 11: angled projection (classic) ----------
+{
+  const { ctx, page, errs } = await open(1280, 860); const det = []; let ok = true;
+  // James's reference values (independent of the model): typed in as the student's answer, they must be marked correct
+  const REF = { 's11-vertical-component': '10.0', 's11-time-to-top': '1.02', 's11-max-height': '5.10', 's11-flight-time': '2.04', 's11-range': '35.3',
+    's11-range-25': '62.7', 's11-speed-at-time': '19.2', 's11-wall-height': '8.52', 's11-angle-for-range': '25.9', 's11-height-equals-range': '76.0' };
+  const OPT = { 's11-highest-point': 0, 's11-predict-angle': 2, 's11-predict-speed': 1 };
+  const busyDone = () => page.waitForFunction(() => document.querySelector('#anim-next').dataset.busy !== '1', null, { timeout: 20000 });
+  await page.click('#t-questions'); await page.click('#scen [data-scen="11"]');
+  const label = await page.textContent('#scen [data-scen="11"]'), steps = await page.locator('#qsteps button').count();
+  if (!/Scenario 11 · Angled projection \(classic\)/.test(label) || steps !== 13) ok = false;
+  det.push(`Scenario button "${label.trim()}" with ${steps} questions in the stepper.`);
+  for (const q of Q.QUESTIONS.filter(x => x.scenario === 11)) {
+    await page.click(`[data-qid="${q.id}"]`);
+    const st = await page.evaluate(() => ({ P: PM.state().P, locked: PM.state().locked, play: document.getElementById('b-play').disabled, stage: (() => { const r = document.getElementById('stage').getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.height > 40; })() }));
+    const want = Q.params(q.setup), setupOk = ['u', 'thetaDeg', 'h0', 'g'].every(k => Math.abs(st.P[k] - want[k]) < 1e-9) && st.stage;
+    let mark = '', extra = '';
+    if (q.type === 'numerical') {
+      await page.fill('#q-ans', REF[q.id]); await page.press('#q-ans', 'Enter'); mark = (await page.textContent('#q-fb')).trim();
+    } else {
+      if (q.type === 'prediction' && !(st.locked && st.play)) { ok = false; extra += ' NOT locked before predicting.'; }
+      await page.check(`input[name=q-opt][value="${OPT[q.id]}"]`); await page.click('#q-form button[type=submit]'); mark = (await page.textContent('#q-fb')).trim();
+      if (q.type === 'prediction') {
+        const playAfter = await page.evaluate(() => document.getElementById('b-play').disabled);
+        await page.click('#q-predict button'); await page.waitForSelector('#q-compare', { timeout: 20000 });
+        const cmp = (await page.textContent('#q-compare')).replace(/ /g, ' '), paths = await page.evaluate(() => [...document.querySelectorAll('#stage .path-ghost')].map(p => p.dataset.ghost));
+        const main = await page.evaluate(() => (document.querySelector('#stage .mainlbl') || {}).textContent);
+        const cOk = !playAfter && paths.length === 1 && !!main && (q.id === 's11-predict-angle' ? /35\.31 m with θ = 30°, 35\.31 m with θ = 60° \(× 1\.00\)/.test(cmp) : /35\.31 m with u = 20 m s⁻¹, 141\.25 m with u = 40 m s⁻¹ \(× 4\.00\)/.test(cmp));
+        if (!cOk) ok = false; extra += ` Play unlocked after predicting; run shows "${cmp}"; both trajectories on the stage (${paths[0]} faint, ${main} solid).`;
+      }
+    }
+    if (!/Correct/.test(mark)) ok = false;
+    // all four support levels; the animated solution is stepped to its answer
+    const sup = [];
+    for (const lv of [1, 2, 3]) { await page.click(`[data-level="${lv}"]`); sup.push((await page.textContent('#q-support')).trim().length > 20); }
+    await page.click('[data-level="4"]'); await page.waitForSelector('#anim-next');
+    for (let i = 0; i < 8 && !/Answer\./.test(await page.textContent('#anim-cap')); i++) { await page.click('#anim-next'); await busyDone(); }
+    const an = await page.evaluate(() => ({ cap: document.getElementById('anim-cap').textContent.replace(/ /g, ' '), count: document.getElementById('anim-count').textContent, ghosts: [...document.querySelectorAll('#stage .path-ghost')].map(p => p.dataset.ghost), main: (document.querySelector('#stage .mainlbl') || {}).textContent || '' }));
+    sup.push(/Answer\./.test(an.cap));
+    if (q.id === 's11-angle-for-range') { const both = an.ghosts.length === 1 && /64\.1°/.test(an.ghosts[0]) && /25\.9°/.test(an.main) && /25\.85° .*64\.15°/.test(an.cap); if (!both) ok = false; extra += ` Animated solution shows both trajectories (${an.main} solid, ${an.ghosts[0]} faint): "${an.cap}".`; }
+    if (q.id === 's11-speed-at-time') { if (!/19\.20 m s⁻¹.*4\.05° above the horizontal/.test(an.cap)) ok = false; extra += ` Answer step: "${an.cap}".`; }
+    if (!setupOk || !sup.every(Boolean)) ok = false;
+    det.push(`${q.id}: set-up ${setupOk ? 'loaded (u = ' + want.u + ', θ = ' + want.thetaDeg + '°), simulator visible' : 'WRONG'}; ${q.type === 'numerical' ? 'reference ' + REF[q.id] + ' ' + q.unit : 'option ' + OPT[q.id]} → ${mark.split('.')[0]}; support 1 to 4 ${sup.every(Boolean) ? 'open, animation reaches its answer (' + an.count + ')' : 'MISSING'}.${extra}`);
+    await page.click(`[data-level="4"]`);   // close the animation
+  }
+  if (errs.length) { ok = false; det.push('page errors: ' + errs.join('; ')); }
+  record(8, 'Scenario 11 (angled projection): every question loads its set-up with the simulator visible, reference answers mark correct, all four support levels work', ok, det); await ctx.close();
 }
 
 // ---------- extra: animated solution runs, dark mode, reduced motion ----------

@@ -24,7 +24,8 @@
   var locked = false;                                  // true while a prediction question waits for an answer
   var activeTab = 'setup';
   var hl = null;                                       // vector highlighted by tapping its readout
-  var focus = null;                                    // {vec:[...], ro:[...]} while an animated solution step is showing
+  var focus = null;
+  var ghosts = [];                                     // comparison trajectories drawn faintly: [{p, label}] (prediction runs, two-angle solutions)                                    // {vec:[...], ro:[...]} while an animated solution step is showing
 
   /* ---------- small helpers ---------- */
   function nice(lo, hi, n) {
@@ -109,6 +110,7 @@
   function makeView(W, H, m, fit, extra) {
     extra = extra || 0;                                   // px of ground band under y = 0, so downward arrows clear the axis labels
     var xmax = Math.max(S.R, 0), ymin = Math.min(0, P.h0), ymax = Math.max(S.H, P.h0, 0);
+    ghosts.forEach(function (gh) { var gs = M.summary(gh.p); xmax = Math.max(xmax, gs.R); ymax = Math.max(ymax, gs.H); });
     var xs = Math.max(xmax, 4), ys = Math.max(ymax - ymin, 4), iw = W - m.l - m.r;
     if (fit) H = Math.round(Math.min(fit[1], Math.max(fit[0], m.t + m.b + extra + ys * 1.08 * iw / (xs * 1.06))));   // trim empty sky for flat paths
     var ih = H - m.t - m.b;
@@ -135,6 +137,15 @@
     var d = '', N = 160;
     for (var i = 0; i <= N; i++) { var s = M.state(P, S.T * i / N); d += (i ? 'L' : 'M') + v.X(s.x).toFixed(1) + ' ' + v.Y(s.y).toFixed(1); }
     c.appendChild(A('path', { class: 'path-full', d: d }));
+    if (ghosts.length) {
+      ghosts.forEach(function (gh) {
+        var gs = M.summary(gh.p), gd = '';
+        for (var j = 0; j <= N; j++) { var z = M.state(gh.p, gs.T * j / N); gd += (j ? 'L' : 'M') + v.X(z.x).toFixed(1) + ' ' + v.Y(z.y).toFixed(1); }
+        c.appendChild(A('path', { class: 'path-ghost', d: gd, 'data-ghost': gh.label }));
+        var top = M.state(gh.p, gs.tMax); c.appendChild(A('text', { class: 'ghostlbl', x: v.X(top.x), y: v.Y(top.y) - 8, 'text-anchor': 'middle' }, gh.label));
+      });
+      var mt = M.state(P, S.tMax); c.appendChild(A('text', { class: 'mainlbl', x: v.X(mt.x), y: v.Y(mt.y) - 8, 'text-anchor': 'middle' }, pathLabel(P, ghosts[0].p)));
+    }
     c.appendChild(A('circle', { class: 'launch', cx: v.X(0), cy: v.Y(P.h0), r: 3 }));
     var dyn = A('g'); c.appendChild(dyn); return dyn;
   }
@@ -150,6 +161,10 @@
     g.appendChild(A('circle', { class: 'ballc', cx: bx, cy: by, r: 7 * sc, fill: 'var(--ball)' }));
     return { bx: bx, by: by, s: s };
   }
+  /* label a path by what differs from the one it is compared with */
+  function pathLabel(p, other) { return Math.abs(p.thetaDeg - other.thetaDeg) > 1e-6 ? 'θ = ' + f(p.thetaDeg, Math.abs(p.thetaDeg - Math.round(p.thetaDeg)) > 0.05 ? 1 : 0) + '°' : 'u = ' + f(p.u, 0) + ' m s⁻¹'; }
+  function setGhosts(list) { ghosts = list.map(function (g) { return { p: M.norm(g), label: '' }; }); }
+  function labelGhosts() { ghosts.forEach(function (g) { g.label = pathLabel(g.p, P); }); }
   function sceneDesc() {
     return 'Launch at ' + q(P.u, 'v') + ', ' + f(P.thetaDeg, 0) + '° above the horizontal, from height ' + q(P.h0, 'm') + ', g = ' + q(P.g, 'a') +
       '. Flight time ' + q(S.T, 's') + ', range ' + q(S.R, 'm') + ', max height ' + q(S.H, 'm') + '. Velocity arrows are drawn head to tail.';
@@ -383,7 +398,7 @@
     $('locknote').hidden = !locked;
   }
   function setParams(p) { P = M.norm(p); PROJ[0] = P; store.params = { u: P.u, thetaDeg: P.thetaDeg, h0: P.h0, g: P.g }; save(); recompute(); }
-  function setParam(k, v) { if (locked) return; var p = { u: P.u, thetaDeg: P.thetaDeg, h0: P.h0, g: P.g }; p[k] = v; setParams(p); }
+  function setParam(k, v) { if (locked) return; ghosts = []; var p = { u: P.u, thetaDeg: P.thetaDeg, h0: P.h0, g: P.g }; p[k] = v; setParams(p); }
   function recompute() {
     S = M.summary(P); clock.playing = false; clock.t = 0; clock.stopAt = null; clock.onStop = null;
     var kv = 90 / Math.max(P.u, S.vLand, 1), down = Math.max(Math.abs(M.state(P, S.T).vy) * kv, 18 + 2.6 * P.g);
@@ -406,7 +421,7 @@
   function renderScenarios() {
     var box = $('scen'); box.textContent = '';
     Q.SCENARIOS.forEach(function (sc) {
-      box.appendChild(el('button', { type: 'button', role: 'radio', 'aria-checked': String(store.scenario === sc.id), text: 'Scenario ' + sc.id + ' · ' + sc.name,
+      box.appendChild(el('button', { type: 'button', role: 'radio', 'data-scen': sc.id, 'aria-checked': String(store.scenario === sc.id), text: 'Scenario ' + sc.id + ' · ' + sc.name,
         onclick: function () { store.scenario = sc.id; save(); renderScenarios(); loadQuestion(scenarioQs(sc.id)[0]); } }));
     });
     $('scen-intro').textContent = Q.SCENARIOS.filter(function (s) { return s.id === store.scenario; })[0].intro;
@@ -425,7 +440,7 @@
   function setupText(s) { return 'u = ' + f(s.u) + ' m s⁻¹, θ = ' + f(s.theta_deg, 0) + '°, h₀ = ' + f(s.h0) + ' m, g = ' + f(s.g) + ' m s⁻²'; }
   function loadQuestion(x) {
     stopAnim();
-    cur = x; qs = { attempts: 0, scaffold: 0, level: 0, predicted: false, done: false };
+    cur = x; qs = { attempts: 0, scaffold: 0, level: 0, predicted: false, done: false }; ghosts = [];
     locked = x.type === 'prediction';
     setParams(Q.params(x.setup));
     renderList(); renderQ();
@@ -439,7 +454,7 @@
     if (x.type === 'prediction') box.appendChild(el('div', { class: 'think' }, el('b', { text: 'THINK' }), ' ', el('span', { text: qs.predicted ? 'Now run it and compare with your prediction.' : 'Predict first. The simulation stays paused until you lock in your answer.' })));
     box.appendChild(el('p', { class: 'qprompt', id: 'q-prompt', html: x.prompt }));
     box.appendChild(el('p', { class: 'setupline' }, el('span', { id: 'q-setup', text: 'Set-up loaded: ' + setupText(x.setup) }),
-      el('button', { class: 'btn link', type: 'button', text: 'Reload set-up', disabled: locked ? true : null, onclick: function () { stopAnim(); setParams(Q.params(x.setup)); } })));
+      el('button', { class: 'btn link', type: 'button', text: 'Reload set-up', disabled: locked ? true : null, onclick: function () { stopAnim(); ghosts = []; setParams(Q.params(x.setup)); } })));
     var form = el('form', { id: 'q-form', novalidate: true });
     if (x.type === 'numerical') {
       form.appendChild(el('div', { class: 'ansrow' }, el('label', { for: 'q-ans', class: 'fine', text: 'Your answer' }),
@@ -504,11 +519,12 @@
     var x = cur; qs.predicted = true; locked = false; syncInputs(); frame();
     [].forEach.call(document.querySelectorAll('#q-form input, #q-form button, #qcard .support button, #qcard .setupline button'), function (b) { if (b.closest('.support') || b.closest('.setupline')) b.disabled = false; else b.disabled = true; });
     var box = $('q-predict'); box.textContent = '';
-    var R0 = Q.values(x.setup), s1 = Object.assign({}, x.setup, x.predict.change), R1 = Q.values(s1), k = x.predict.compare, U = k === 'H' ? 'm' : 's';
-    var names = { H: 'Max height', T: 'Flight time' };
+    var R0 = Q.values(x.setup), s1 = Object.assign({}, x.setup, x.predict.change), R1 = Q.values(s1), k = x.predict.compare, U = k === 'T' ? 's' : 'm';
+    var names = { H: 'Max height', T: 'Flight time', R: 'Range' };
+    var p0 = M.norm(Q.params(x.setup)), p1 = M.norm(Q.params(s1)), w0 = pathLabel(p0, p1), w1 = pathLabel(p1, p0);
     var run = el('button', { class: 'btn go', type: 'button', text: x.predict.label, onclick: function () {
-      setParams(Q.params(s1)); play(undefined, function () {
-        box.appendChild(el('p', { class: 'fb', id: 'q-compare', text: names[k] + ': ' + f(R0[k]) + ' ' + U + ' with u = ' + f(x.setup.u) + ' m s⁻¹, ' + f(R1[k]) + ' ' + U + ' with u = ' + f(s1.u) + ' m s⁻¹ (× ' + f(R1[k] / R0[k]) + ').' }));
+      setGhosts([Q.params(x.setup)]); setParams(Q.params(s1)); labelGhosts(); recompute(); play(undefined, function () {
+        box.appendChild(el('p', { class: 'fb', id: 'q-compare', text: names[k] + ': ' + f(R0[k]) + ' ' + U + ' with ' + w0 + ', ' + f(R1[k]) + ' ' + U + ' with ' + w1 + ' (× ' + f(R1[k] / R0[k]) + '). Both paths are on the simulator.' }));
         showMarkScheme();
       });
     } });
@@ -536,14 +552,17 @@
 
   /* ---------- animated solution: one step at a time; the equation in use is highlighted, everything else dimmed ---------- */
   function setFocus(st) { focus = st ? { vec: st.vec, ro: st.ro } : null; document.body.classList.toggle('focusing', !!st); }
-  function stopAnim() { if (anim.active) { anim.active = false; clearTimeout(anim.timer); anim.update = null; setFocus(null); pause(); } }
+  function stopAnim() { if (anim.active) { anim.active = false; clearTimeout(anim.timer); anim.update = null; setFocus(null); if (anim.ghosted) { ghosts = []; recompute(); } pause(); } }
   function animated(box, spec) {
-    var x = cur; setParams(Q.params(x.setup));
+    var x = cur, AS = Q.animSetups(x);
+    setGhosts(AS.ghosts.map(Q.params)); setParams(Q.params(AS.main)); labelGhosts(); if (ghosts.length) recompute();
     var R = E.results(P), has = function (e) { return spec.events.indexOf(e) >= 0; };
     var SHOW = { x: ['x', 'x', null], y: ['y', 'y', null], vx: ['vx', 'ux', 'vx'], vy: ['vy', 'vy', 'vy'], ay: ['ay', 'a', 'a'], v: ['v', 'v', 'v'] }[spec.show] || ['y', 'y', null];
     var steps = [{ t: 0, cap: 'Launch, t = 0 s. Split the launch velocity into its components.', eqs: ['ux', 'uy'], vec: ['vx', 'vy', 'v'], ro: ['t', 'ux', 'vy'] }];
     if (has('top') && S.tMax > 0) steps.push({ t: S.tMax, cap: 'Top of the flight, t = ' + q(S.tMax, 's') + '. The vertical velocity is zero here, but the acceleration is still g = ' + q(P.g, 'a') + ' downward.', eqs: ['vy', 'ay'], vec: ['a'], ro: ['t', 'vy', 'a'] });
     if (has('land')) steps.push({ t: S.T, cap: (S.clearsPit ? 'Landing, y = 0' : 'Back on the pit floor') + ', t = ' + q(S.T, 's') + '. The horizontal velocity is still ' + q(S.ux, 'v') + '.', eqs: ['y', 'x'], vec: ['vx', 'vy', 'v'], ro: ['t', 'x', 'y'] });
+    if (has('mark') && isFinite(AS.markT)) steps.push({ t: AS.markT, cap: fill(spec.markCap), eqs: [SHOW[0]], vec: ['vx', 'vy', 'v'], ro: ['t', SHOW[1]] });
+    steps.sort(function (a, b) { return a.t - b.t; });
     var last = steps[steps.length - 1];
     if (last.eqs.indexOf(SHOW[0]) < 0) last.eqs.push(SHOW[0]);
     if (last.ro.indexOf(SHOW[1]) < 0) last.ro.push(SHOW[1]);
@@ -566,7 +585,7 @@
     var gsvg = A('svg'), wrap = el('div', { class: 'anim' }, el('div', { class: 'astephead' }, count, el('div', { class: 'actl' }, back, next, autoB)), cap, el('div', { class: 'aeqs' }, rows.map(function (r) { return r.node; })), gsvg);
     box.appendChild(wrap);
     var graph = makeGraph(gsvg, GR.filter(function (g) { return g.id === spec.show; })[0] || GR[3]);
-    anim = { active: true, timer: 0, update: function (t) { rows.forEach(function (r) { if (r.id.indexOf('res-') !== 0) r.sub.innerHTML = liveLine(r.id, t).sub; }); graph.update(t); } };
+    anim = { active: true, ghosted: ghosts.length > 0, timer: 0, update: function (t) { rows.forEach(function (r) { if (r.id.indexOf('res-') !== 0) r.sub.innerHTML = liveLine(r.id, t).sub; }); graph.update(t); } };
     function show(i) {
       idx = i; var st = steps[i];
       count.textContent = 'Step ' + (i + 1) + ' of ' + N; cap.innerHTML = st.cap;

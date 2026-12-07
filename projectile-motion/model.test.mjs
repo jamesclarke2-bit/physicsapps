@@ -87,7 +87,11 @@ test('questions: every numerical answer is a model quantity, every MCQ has a val
     assert.ok(['numerical', 'mcq', 'prediction'].includes(q.type));
     assert.equal(q.hints.length, 4, q.id); assert.ok(q.scaffold.length >= 2, q.id); assert.ok(q.markScheme.length >= 1, q.id);
     assert.ok(Q.SCENARIOS.some(s => s.id === q.scenario));
-    if (q.type === 'numerical') { assert.ok(isFinite(Q.answerValue(q)) && q.tolerance > 0, q.id); assert.ok(Q.mark(q, Q.answerValue(q) * 1.015).correct); assert.ok(!Q.mark(q, Q.answerValue(q) * 1.03).correct); }
+    if (q.type === 'numerical') {
+      const a = Q.answerValue(q); assert.ok(isFinite(a) && q.tolerance > 0, q.id);
+      if (q.toleranceAbs) { assert.ok(Q.mark(q, a + 0.4).correct && Q.mark(q, a - 0.4).correct, q.id); assert.ok(!Q.mark(q, a + 0.6).correct && !Q.mark(q, a - 0.6).correct, q.id); }   // angles: ±0.5° absolute
+      else { assert.ok(Q.mark(q, a * 1.015).correct, q.id); assert.ok(!Q.mark(q, a * 1.03).correct, q.id); }
+    }
     else { assert.ok(q.options[q.answer] && q.options[q.answer].why === '', q.id); assert.ok(q.options.filter((o, i) => i !== q.answer).every(o => o.why), q.id); }
     for (const h of [q.hints[0], ...q.hints[1], ...q.hints[2], ...q.scaffold, ...q.markScheme]) assert.ok(!/\{\w+#?\}/.test(Q.fill(h, q.setup)), q.id + ': unfilled ' + h);
   }
@@ -98,4 +102,40 @@ test('scaffold steps guide without giving the numerical answer away', () => {
     q.scaffold.forEach(s => assert.ok(!Q.fill(s, q.setup).includes(ans), q.id));
     assert.ok(!Q.fill(q.hints[0], q.setup).includes(ans) && q.hints[1].every(h => !Q.fill(h, q.setup).includes(ans)), q.id);
   }
+});
+
+/* Scenario 11 (angled projection, level ground): James's reference values, used as independent checks on the model answers. */
+const S11 = [
+  ['s11-vertical-component', 10.0], ['s11-time-to-top', 1.02], ['s11-max-height', 5.10], ['s11-flight-time', 2.04], ['s11-range', 35.3],
+  ['s11-range-25', 62.7], ['s11-speed-at-time', 19.2], ['s11-wall-height', 8.52], ['s11-angle-for-range', 25.9, 0.5], ['s11-height-equals-range', 76.0, 0.5]];
+test('Scenario 11: id 11 (3 to 10 are reserved), 13 questions, all set-ups from level ground with g = 9.81 m s^-2', () => {
+  const sc = Q.SCENARIOS.find(s => s.id === 11); assert.ok(sc && sc.name === 'Angled projection (classic)');
+  assert.ok(!Q.SCENARIOS.some(s => s.id >= 3 && s.id <= 10));
+  const qs = Q.QUESTIONS.filter(q => q.scenario === 11); assert.equal(qs.length, 13);
+  qs.forEach(q => { assert.equal(q.setup.h0, 0, q.id); assert.equal(q.setup.g, 9.81, q.id); });
+  const prompts = Q.QUESTIONS.map(q => q.prompt); assert.equal(new Set(prompts).size, prompts.length, 'no duplicated question');
+});
+test('Scenario 11: numerical model answers agree with the reference values (2%, angles 0.5°), and the reference value is marked correct', () => {
+  for (const [id, ref, abs] of S11) {
+    const q = Q.QUESTIONS.find(x => x.id === id), a = Q.answerValue(q);
+    assert.ok(abs ? Math.abs(a - ref) <= abs : Math.abs(a - ref) <= 0.02 * ref, `${id}: model ${a} vs reference ${ref}`);
+    assert.ok(Q.mark(q, String(ref)).correct, `${id}: reference answer ${ref} should be marked correct`);
+    if (!abs) assert.equal(q.tolerance, 0.02, id); else assert.equal(q.toleranceAbs, 0.5, id);
+  }
+});
+test('Scenario 11: worked-solution extras and predictions match the reference values', () => {
+  const v10 = Q.values(Q.QUESTIONS.find(x => x.id === 's11-speed-at-time').setup);
+  assert.ok(Math.abs(v10.dirAt - 4.05) < 0.05, 'direction at 1.50 s ' + v10.dirAt);
+  const v12 = Q.values(Q.QUESTIONS.find(x => x.id === 's11-angle-for-range').setup);
+  assert.ok(Math.abs(v12.thR2 - 64.1) <= 0.5, 'other angle ' + v12.thR2);
+  for (const th of [v12.thR, v12.thR2]) assert.ok(Math.abs(M.range({ u: 25, thetaDeg: th, h0: 0, g: 9.81 }) - 50) < 1e-6, 'both angles land 50 m away');
+  const v13 = Q.values(Q.QUESTIONS.find(x => x.id === 's11-height-equals-range').setup);
+  assert.ok(Math.abs(Math.tan(v13.thHR * Math.PI / 180) - 4) < 1e-6, 'tan θ = 4');
+  const p7 = Q.QUESTIONS.find(x => x.id === 's11-predict-angle'), p8 = Q.QUESTIONS.find(x => x.id === 's11-predict-speed');
+  const R30 = Q.values(p7.setup).R, R60 = Q.values(Object.assign({}, p7.setup, p7.predict.change)).R, R40 = Q.values(Object.assign({}, p8.setup, p8.predict.change)).R;
+  assert.ok(Math.abs(R60 - 35.3) <= 0.02 * 35.3 && Math.abs(R60 - R30) < 1e-9, 'range unchanged at 60°: ' + R60);
+  assert.ok(Math.abs(R40 - 141) <= 0.02 * 141 && Math.abs(R40 / R30 - 4) < 1e-9, 'range quadruples at 40 m/s: ' + R40);
+  assert.equal(p7.options[p7.answer].text, 'It stays the same'); assert.equal(p8.options[p8.answer].text, 'It becomes four times as big');
+  const mcq = Q.QUESTIONS.find(x => x.id === 's11-highest-point'); assert.match(mcq.options[mcq.answer].text, /vertical velocity is zero and its horizontal velocity is unchanged/);
+  assert.deepEqual(mcq.options.filter((o, i) => i !== mcq.answer).map(o => o.text), ['Its velocity is zero', 'Its acceleration is zero', 'Its horizontal velocity is zero']);
 });

@@ -20,7 +20,7 @@ Horizontal and vertical motions are independent: constant horizontal velocity, c
 | --- | --- |
 | `model.js` | Physics, the single source of truth (UMD). Also an independent step-by-step simulation used to check the closed-form results. |
 | `equations.js` | Equation Explorer text: symbolic forms and live substitution, numbers from the model. |
-| `questions.js` | Scenarios 1 and 2, 12 questions in the brief's data model, rule-based marking. Answers and every number in hints come from the model. |
+| `questions.js` | Scenarios 1, 2 and 11, 25 questions in the brief's data model, rule-based marking. Answers and every number in hints come from the model. |
 | `app.js`, `index.html` | UI. Uses `../shared/sim.css` and `../shared/sim.js`. |
 | `model.test.mjs` | Model, equation text and question-bank tests (`node --test projectile-motion/model.test.mjs`). |
 | `acceptance.mjs` | The brief's seven acceptance tests in a real browser. Writes `TEST-LOG.md`. Run `node projectile-motion/acceptance.mjs`. |
@@ -40,4 +40,18 @@ Horizontal and vertical motions are independent: constant horizontal velocity, c
 - Velocity is drawn head to tail (v<sub>x</sub>, then v<sub>y</sub> from its tip, v as the diagonal); acceleration sits to one side on its own scale. Labels avoid the ball, other shafts and each other, and are left out when an arrow is too short. Tapping a velocity or acceleration readout highlights its arrow.
 - Font: Inter, self-hosted in `shared/fonts/` (SIL Open Font License, `shared/fonts/Inter-OFL.txt`), with tabular figures.
 - Presentation mode (toolbar button) scales everything up for whiteboards. Touch targets are at least 44 px.
+
+## Scenario 11: Angled projection (classic)
+- **Numbering:** Scenarios 3 to 9 are reserved for Phase 2 and Scenario 10 (sports) for Phase 3, so this is Scenario 11.
+- **Set-ups:** a ball launched from level ground (h<sub>0</sub> = 0), g = 9.81 m s⁻²: u = 20 m s⁻¹ at 30° (questions 1 to 8) and u = 25 m s⁻¹ at 40° (9 to 11). Questions 12 and 13 start the simulator at 45°, which is not the answer.
+- **13 questions,** from GCSE Foundation to Oxbridge/Engineering: vertical component, highest point (multiple choice), time to the top, max height, flight time, range, two predictions (30° to 60°, then 20 to 40 m s⁻¹), range at 25 m s⁻¹, speed at t = 1.50 s, height over a wall 50 m away, the smaller angle for a 50 m range, and the angle where max height equals range.
+- **Answers come from the model:**
+  - `values()` in `questions.js` adds the velocity at a set time (`atTime`) and the height at a set distance (`wallX`), using `model.js`.
+  - The two angles for a range (`targetRange`) and the angle where H = R (`findHeqR`) are found by bisection on the model's own `range` and `maxHeight`. No new formulas are added.
+- **Marking:** 2% for everything except the angle answers, which are ±0.5°. `toleranceAbs: 0.5` is converted to the equivalent fraction of the answer, so `mark()` is unchanged.
+- **Comparison paths:** a prediction run leaves the original path on the simulator, faint and dashed, with each path labelled ("θ = 30°" and "θ = 60°"). The two-angle animated solution shows 25.9° and 64.1° together.
+- **Extra stopping point:** an animated solution can stop at an extra moment (`events: ['mark']`, e.g. t = 1.50 s or the wall).
+- **Tests:**
+  - `model.test.mjs` checks the reference values (10.0 m s⁻¹, 1.02 s, 5.10 m, 2.04 s, 35.3 m, 141 m, 62.7 m, 19.2 m s⁻¹ at 4.05°, 8.52 m, 25.9° and 64.1°, and 76.0° with tan θ = 4).
+  - Acceptance test 8 types each reference answer into the app and checks it is marked correct.
 
